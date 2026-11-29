@@ -18,6 +18,7 @@ import Purchases from './pages/Purchases';
 import POS from './pages/POS';
 import Orders from './pages/Orders';
 import Kitchen from './pages/Kitchen';
+import Waiters from './pages/Waiters';
 import Customers from './pages/Customers';
 import Expenses from './pages/Expenses';
 import Income from './pages/Income';
@@ -176,6 +177,7 @@ export default function App() {
         <Route path="/pos" element={<POS />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/kitchen" element={<Kitchen />} />
+        <Route path="/waiters" element={<Waiters />} />
         <Route path="/customers" element={<Customers />} />
         <Route path="/expenses" element={<Expenses />} />
         <Route path="/income" element={<Income />} />

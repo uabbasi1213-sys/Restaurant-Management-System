@@ -5,7 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import {
   Plus, Minus, Trash2, ShoppingCart, ImageIcon, Send, X, Receipt, Printer, Eye,
-  UtensilsCrossed, Settings, RefreshCw, CheckCircle2, Maximize2, Minimize2, ChevronDown, ChevronUp, UserCheck
+  UtensilsCrossed, Settings, RefreshCw, CheckCircle2, Maximize2, Minimize2, ChevronDown, ChevronUp, UserCheck, User
 } from 'lucide-react';
 import InvoiceModal from '../components/InvoiceModal';
 import { printInvoice } from '../utils/printInvoice';
@@ -34,6 +34,11 @@ export default function POS() {
   const [customers, setCustomers] = useState([]);
   const [selectedCustomerId, setSelectedCustomerId] = useState('');
 
+  // Waiters for order attachment & commissions
+  const [waiters, setWaiters] = useState([]);
+  const [selectedWaiterId, setSelectedWaiterId] = useState('');
+  const [selectedWaiterName, setSelectedWaiterName] = useState('');
+
   // Table Management & Running Order State
   const [activeOrders, setActiveOrders] = useState([]);
   const [activeTableOrder, setActiveTableOrder] = useState(null);
@@ -47,6 +52,7 @@ export default function POS() {
       loadMenu();
       loadActiveOrders();
       loadCustomers();
+      loadWaiters();
       loadTables();
     }
   }, [profile?.id]);
@@ -81,6 +87,15 @@ export default function POS() {
       setCustomers(Array.isArray(data) ? data : []);
     } catch (err) {
       console.warn('Failed to load customers in POS:', err);
+    }
+  };
+
+  const loadWaiters = async () => {
+    try {
+      const data = await api.get('/waiters');
+      setWaiters(Array.isArray(data) ? data.filter(w => w.is_active !== false) : []);
+    } catch (err) {
+      console.warn('Failed to load waiters in POS:', err);
     }
   };
 
@@ -164,6 +179,10 @@ export default function POS() {
     const existing = activeOrders.find(o => o.table_number === tbl);
     if (existing) {
       setActiveTableOrder(existing);
+      if (existing.waiter_name || existing.waiter_id) {
+        setSelectedWaiterName(existing.waiter_name || '');
+        setSelectedWaiterId(existing.waiter_id ? String(existing.waiter_id) : '');
+      }
       if (existing.items && existing.items.length > 0) {
         setCart(existing.items.map(it => ({
           menu_item_id: it.menu_item_id,
@@ -197,6 +216,8 @@ export default function POS() {
     setDiscount('');
     setTax('');
     setSpecialInstructions('');
+    setSelectedWaiterId('');
+    setSelectedWaiterName('');
     toast.success(`Started new order for ${tableNumber || 'table'}`);
   };
 
@@ -204,7 +225,7 @@ export default function POS() {
     if (!activeTableOrder) return;
     if (cart.length === 0) return toast.error('Cart is empty!');
     try {
-      const updated = await api.put(`/orders/${activeTableOrder.id}`, {
+      const updatePayload = {
         order_type: 'dine-in',
         table_number: tableNumber,
         total: grandTotal,
@@ -222,7 +243,12 @@ export default function POS() {
           total: item.total,
           special_instructions: item.special_instructions || null
         }))
-      });
+      };
+      if (selectedWaiterName) {
+        updatePayload.waiter_name = selectedWaiterName;
+        updatePayload.waiter_id = selectedWaiterId || null;
+      }
+      const updated = await api.put(`/orders/${activeTableOrder.id}`, updatePayload);
 
       toast.success(`Table ${tableNumber} updated with new items!`);
       await loadActiveOrders();
@@ -267,6 +293,8 @@ export default function POS() {
       setTax('');
       setTableNumber('');
       setSelectedCustomerId('');
+      setSelectedWaiterId('');
+      setSelectedWaiterName('');
       setSpecialInstructions('');
       setActiveTableOrder(null);
       await loadActiveOrders();
@@ -309,7 +337,7 @@ export default function POS() {
       return toast.error('Please select a customer for Credit (Udhar) sale!');
     }
     try {
-      const orderData = await api.post('/orders', {
+      const orderPayload = {
         order_type: orderType,
         table_number: tableNumber || null,
         customer_id: paymentType === 'credit' ? selectedCustomerId : null,
@@ -328,7 +356,14 @@ export default function POS() {
           total: item.total,
           special_instructions: item.special_instructions || null
         }))
-      });
+      };
+
+      if (selectedWaiterName) {
+        orderPayload.waiter_name = selectedWaiterName;
+        orderPayload.waiter_id = selectedWaiterId || null;
+      }
+
+      const orderData = await api.post('/orders', orderPayload);
 
       setOrderSuccess(orderData);
       setCart([]);
@@ -336,6 +371,8 @@ export default function POS() {
       setTax('');
       setTableNumber('');
       setSelectedCustomerId('');
+      setSelectedWaiterId('');
+      setSelectedWaiterName('');
       setSpecialInstructions('');
       setActiveTableOrder(null);
       toast.success(`Order ${orderData.order_number} placed!`);
@@ -456,6 +493,41 @@ export default function POS() {
             )}
           </div>
         )}
+
+        {/* Waiter Selection */}
+        <div className="mt-2 space-y-1">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-gray-700 flex items-center gap-1">
+              <User size={12} className="text-orange-600" /> {isUrdu ? 'ویٹر منتخب کریں' : 'Waiter'}
+            </span>
+            {selectedWaiterName && (
+              <button
+                type="button"
+                onClick={() => { setSelectedWaiterId(''); setSelectedWaiterName(''); }}
+                className="text-[10px] text-gray-400 hover:text-red-500 font-medium"
+              >
+                {isUrdu ? 'صاف کریں' : 'Clear'}
+              </button>
+            )}
+          </div>
+          <select
+            value={selectedWaiterId}
+            onChange={e => {
+              const val = e.target.value;
+              const w = waiters.find(w => String(w.id) === String(val));
+              setSelectedWaiterId(val);
+              setSelectedWaiterName(w ? w.name : '');
+            }}
+            className="w-full px-2.5 py-1.5 rounded-lg border text-xs font-semibold focus:ring-2 focus:ring-orange-500 outline-none bg-white"
+          >
+            <option value="">{isUrdu ? '-- ویٹر منتخب کریں (اختیاری) --' : '-- Select Waiter (Optional) --'}</option>
+            {waiters.map(w => (
+              <option key={w.id} value={w.id}>
+                {w.name} {w.phone ? `(${w.phone})` : ''} {w.commission_rate !== undefined ? `• ${w.commission_rate}%` : ''}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {/* Cart Items */}

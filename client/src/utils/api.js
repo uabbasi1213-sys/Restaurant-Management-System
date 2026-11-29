@@ -307,10 +307,23 @@ async function handleOrderOps(method, path, body) {
       itemsByOrder[item.order_id].push(item);
     });
 
-    return orders.map(o => ({
-      ...o,
-      items: itemsByOrder[o.id] || []
-    }));
+    return orders.map(o => {
+      let waiter_name = o.waiter_name || null;
+      let waiter_id = o.waiter_id || null;
+      if (!waiter_name && o.special_instructions) {
+        const match = o.special_instructions.match(/\[Waiter:\s*([^|\]]+)(?:\|([^\]]*))?\]/);
+        if (match) {
+          waiter_name = match[1].trim();
+          waiter_id = match[2]?.trim() || null;
+        }
+      }
+      return {
+        ...o,
+        waiter_name,
+        waiter_id,
+        items: itemsByOrder[o.id] || []
+      };
+    });
   }
 
   // GET /orders/:id
@@ -325,7 +338,17 @@ async function handleOrderOps(method, path, body) {
     if (tenant_id) itemsQuery = itemsQuery.eq('tenant_id', tenant_id);
     const { data: items } = await itemsQuery;
 
-    return { ...order, items: items || [] };
+    let waiter_name = order.waiter_name || null;
+    let waiter_id = order.waiter_id || null;
+    if (!waiter_name && order.special_instructions) {
+      const match = order.special_instructions.match(/\[Waiter:\s*([^|\]]+)(?:\|([^\]]*))?\]/);
+      if (match) {
+        waiter_name = match[1].trim();
+        waiter_id = match[2]?.trim() || null;
+      }
+    }
+
+    return { ...order, waiter_name, waiter_id, items: items || [] };
   }
 
   // POST /orders (POS placement)
@@ -349,7 +372,33 @@ async function handleOrderOps(method, path, body) {
     if (payload.discount !== undefined) payload.discount = Number(payload.discount) || 0;
     if (payload.total !== undefined) payload.total = Number(payload.total) || 0;
 
-    const { data: newOrder, error: orderErr } = await supabase.from('orders').insert([payload]).select().single();
+    if (payload.waiter_name) {
+      const tag = `[Waiter: ${payload.waiter_name}|${payload.waiter_id || ''}]`;
+      if (!payload.special_instructions?.includes('[Waiter:')) {
+        payload.special_instructions = payload.special_instructions ? `${payload.special_instructions} ${tag}` : tag;
+      }
+    }
+
+    let newOrder = null;
+    let orderErr = null;
+    let orderToInsert = { ...payload };
+
+    try {
+      const res = await supabase.from('orders').insert([orderToInsert]).select().single();
+      newOrder = res.data;
+      orderErr = res.error;
+    } catch (e) {
+      orderErr = e;
+    }
+
+    if (orderErr && (orderErr.message?.includes('waiter_') || orderErr.message?.includes('column'))) {
+      delete orderToInsert.waiter_id;
+      delete orderToInsert.waiter_name;
+      const res = await supabase.from('orders').insert([orderToInsert]).select().single();
+      newOrder = res.data;
+      orderErr = res.error;
+    }
+
     if (orderErr) {
       console.error('Supabase INSERT order error:', orderErr.message);
       throw new Error(orderErr.message);
@@ -1344,6 +1393,178 @@ async function handleSupplierOps(method, path, body) {
   return await supabaseTableOp('suppliers', method, path, body, 'name');
 }
 
+// Special Handler for Waiters & Waiter Commissions
+async function handleWaiterOps(method, path, body) {
+  const tenant_id = await getTenantId();
+  const cleanPath = path.split('?')[0].replace(/^\/api/, '');
+  const storageKey = 'restaurant_waiters_' + (tenant_id || 'default');
+  const payStorageKey = 'restaurant_waiter_payments_' + (tenant_id || 'default');
+
+  const getLocalWaiters = () => {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey) || '[]');
+    } catch {
+      return [];
+    }
+  };
+
+  const saveLocalWaiters = (list) => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(list));
+    } catch {}
+  };
+
+  const getLocalPayments = () => {
+    try {
+      return JSON.parse(localStorage.getItem(payStorageKey) || '[]');
+    } catch {
+      return [];
+    }
+  };
+
+  const saveLocalPayments = (list) => {
+    try {
+      localStorage.setItem(payStorageKey, JSON.stringify(list));
+    } catch {}
+  };
+
+  // POST /waiters/:id/payments
+  if (method === 'POST' && cleanPath.includes('/payments')) {
+    const parts = cleanPath.split('/');
+    const waiterId = parts[2];
+    const payload = await bodyToPayload(body);
+    const amount = Number(payload.amount) || 0;
+    const paymentRecord = {
+      id: 'pay_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      waiter_id: waiterId,
+      amount,
+      description: payload.description || 'Commission payment',
+      date: payload.date || getTodayString(),
+      created_at: new Date().toISOString()
+    };
+    if (tenant_id) paymentRecord.tenant_id = tenant_id;
+
+    // Try Supabase first
+    try {
+      const { data, error } = await supabase.from('waiter_payments').insert([paymentRecord]).select();
+      if (!error && data) {
+        return data[0];
+      }
+    } catch (e) {
+      // fallback
+    }
+
+    const allPayments = getLocalPayments();
+    allPayments.unshift(paymentRecord);
+    saveLocalPayments(allPayments);
+
+    // Deduct balance in local waiter record
+    const waiters = getLocalWaiters();
+    const updatedWaiters = waiters.map(w => {
+      if (String(w.id) === String(waiterId)) {
+        return { ...w, balance: (Number(w.balance) || 0) - amount };
+      }
+      return w;
+    });
+    saveLocalWaiters(updatedWaiters);
+
+    return paymentRecord;
+  }
+
+  // GET /waiters/:id/payments
+  if (method === 'GET' && cleanPath.includes('/payments')) {
+    const parts = cleanPath.split('/');
+    const waiterId = parts[2];
+    try {
+      let query = supabase.from('waiter_payments').select('*').eq('waiter_id', waiterId).order('created_at', { ascending: false });
+      if (tenant_id) query = query.eq('tenant_id', tenant_id);
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) return data;
+    } catch {}
+
+    const allPayments = getLocalPayments();
+    return allPayments.filter(p => String(p.waiter_id) === String(waiterId));
+  }
+
+  // GET /waiters
+  if (method === 'GET' && (cleanPath === '/waiters' || cleanPath === '/api/waiters')) {
+    try {
+      let query = supabase.from('waiters').select('*').order('name', { ascending: true });
+      if (tenant_id) query = query.eq('tenant_id', tenant_id);
+      const { data, error } = await query;
+      if (!error && Array.isArray(data) && data.length > 0) {
+        return data;
+      }
+    } catch {}
+
+    return getLocalWaiters();
+  }
+
+  // POST /waiters
+  if (method === 'POST' && (cleanPath === '/waiters' || cleanPath === '/api/waiters')) {
+    const payload = await bodyToPayload(body);
+    const newRecord = {
+      id: 'w_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      name: String(payload.name || '').trim(),
+      phone: payload.phone ? String(payload.phone).trim() : '',
+      commission_rate: Number(payload.commission_rate) !== undefined && !isNaN(Number(payload.commission_rate)) ? Number(payload.commission_rate) : 2.0,
+      balance: 0,
+      is_active: payload.is_active !== undefined ? Boolean(payload.is_active) : true,
+      created_at: new Date().toISOString()
+    };
+    if (tenant_id) newRecord.tenant_id = tenant_id;
+
+    try {
+      const { data, error } = await supabase.from('waiters').insert([newRecord]).select();
+      if (!error && data) {
+        return data[0];
+      }
+    } catch {}
+
+    const list = getLocalWaiters();
+    list.push(newRecord);
+    saveLocalWaiters(list);
+    return newRecord;
+  }
+
+  // PUT /waiters/:id
+  if ((method === 'PUT' || method === 'PATCH') && cleanPath.startsWith('/waiters/')) {
+    const id = cleanPath.replace('/waiters/', '').split('/')[0];
+    const payload = await bodyToPayload(body);
+
+    try {
+      const updateData = { ...payload };
+      delete updateData.id;
+      let query = supabase.from('waiters').update(updateData).eq('id', id);
+      if (tenant_id) query = query.eq('tenant_id', tenant_id);
+      const { data, error } = await query.select();
+      if (!error && data) return data[0];
+    } catch {}
+
+    const list = getLocalWaiters();
+    const updated = list.map(w => String(w.id) === String(id) ? { ...w, ...payload } : w);
+    saveLocalWaiters(updated);
+    return updated.find(w => String(w.id) === String(id)) || payload;
+  }
+
+  // DELETE /waiters/:id
+  if (method === 'DELETE' && cleanPath.startsWith('/waiters/')) {
+    const id = cleanPath.replace('/waiters/', '').split('/')[0];
+
+    try {
+      let query = supabase.from('waiters').delete().eq('id', id);
+      if (tenant_id) query = query.eq('tenant_id', tenant_id);
+      await query;
+    } catch {}
+
+    const list = getLocalWaiters().filter(w => String(w.id) !== String(id));
+    saveLocalWaiters(list);
+    return { success: true };
+  }
+
+  return [];
+}
+
 // Special Handler for Menu Items (supports category_id, search, available query params & category_name join)
 async function handleMenuItemOps(method, path, body) {
   const tenant_id = await getTenantId();
@@ -1790,6 +2011,11 @@ async function requestSupabase(method, path, body) {
     // Orders & Kitchen
     if (cleanPath.startsWith('/orders') || cleanPath.startsWith('/kitchen')) {
       return await handleOrderOps(method, path, body);
+    }
+
+    // Waiters & Commission
+    if (cleanPath.startsWith('/waiters')) {
+      return await handleWaiterOps(method, path, body);
     }
 
     // Customers

@@ -324,7 +324,35 @@ db.exec(`
     FOREIGN KEY (restaurant_id) REFERENCES restaurants(id),
     FOREIGN KEY (created_by) REFERENCES users(id)
   );
+
+  CREATE TABLE IF NOT EXISTS waiters (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    phone TEXT,
+    commission_rate REAL DEFAULT 2.0,
+    is_active INTEGER DEFAULT 1,
+    balance REAL DEFAULT 0,
+    restaurant_id INTEGER DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (restaurant_id) REFERENCES restaurants(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS waiter_payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    waiter_id INTEGER NOT NULL,
+    amount REAL NOT NULL,
+    description TEXT,
+    date TEXT,
+    restaurant_id INTEGER DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (waiter_id) REFERENCES waiters(id),
+    FOREIGN KEY (restaurant_id) REFERENCES restaurants(id)
+  );
 `);
+
+try { db.exec('ALTER TABLE orders ADD COLUMN waiter_id TEXT'); } catch(e) {}
+try { db.exec('ALTER TABLE orders ADD COLUMN waiter_name TEXT'); } catch(e) {}
 
 function seedData() {
   const rolesCount = db.prepare('SELECT COUNT(*) as count FROM roles').get();

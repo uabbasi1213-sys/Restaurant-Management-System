@@ -14,6 +14,7 @@ const allLinks = [
   { to: '/pos', label: 'POS / Billing', key: 'nav_pos', icon: Monitor, permission: 'pos' },
   { to: '/orders', label: 'Orders', key: 'nav_orders', icon: ClipboardList, permission: 'orders' },
   { to: '/kitchen', label: 'Kitchen (KDS)', key: 'nav_kitchen', icon: ChefHat, permission: 'kitchen' },
+  { to: '/waiters', label: 'Waiters', key: 'nav_waiters', icon: User, permission: 'waiters' },
   { to: '/customers', label: 'Customers', key: 'nav_customers', icon: UserCheck, permission: 'customers' },
   { to: '/expenses', label: 'Expenses', key: 'nav_expenses', icon: TrendingDown, permission: 'expenses' },
   { to: '/income', label: 'Income', key: 'nav_income', icon: TrendingUp, permission: 'income' },
