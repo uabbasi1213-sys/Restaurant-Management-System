@@ -13,8 +13,18 @@ import { printInvoice } from '../utils/printInvoice';
 export default function POS() {
   const { profile, tenant } = useAuth();
   const { isUrdu, t } = useLanguage();
-  const [categories, setCategories] = useState([]);
-  const [menuItems, setMenuItems] = useState([]);
+  const [categories, setCategories] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pos_cached_categories');
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
+  const [menuItems, setMenuItems] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pos_cached_menu_items') || localStorage.getItem('restaurant_cached_menu');
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
   const [selectedCategory, setSelectedCategory] = useState('');
   const [cart, setCart] = useState([]);
   const [orderType, setOrderType] = useState('dine-in');
@@ -48,8 +58,8 @@ export default function POS() {
   const [customTableName, setCustomTableName] = useState('');
 
   useEffect(() => {
+    loadMenu();
     if (profile) {
-      loadMenu();
       loadActiveOrders();
       loadCustomers();
       loadWaiters();
@@ -103,10 +113,19 @@ export default function POS() {
     try {
       const cats = await api.get('/menu-categories');
       const items = await api.get('/menu-items?available=true');
-      setCategories(Array.isArray(cats) ? cats : cats.categories || []);
-      setMenuItems(Array.isArray(items) ? items : items.items || []);
+      const finalCats = Array.isArray(cats) ? cats : cats?.categories || [];
+      const finalItems = Array.isArray(items) ? items : items?.items || [];
+
+      if (finalCats.length > 0) {
+        setCategories(finalCats);
+        try { localStorage.setItem('pos_cached_categories', JSON.stringify(finalCats)); } catch {}
+      }
+      if (finalItems.length > 0) {
+        setMenuItems(finalItems);
+        try { localStorage.setItem('pos_cached_menu_items', JSON.stringify(finalItems)); } catch {}
+      }
     } catch (err) {
-      toast.error('Failed to load menu: ' + err.message);
+      console.warn('Offline mode: Using cached menu items', err);
     }
   };
 

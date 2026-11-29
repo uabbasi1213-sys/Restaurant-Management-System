@@ -1671,27 +1671,51 @@ async function handleMenuItemOps(method, path, body) {
 
     query = query.order('name', { ascending: true });
     let items = [];
-    try {
-      const { data, error } = await query;
-      if (!error && Array.isArray(data)) items = data;
-    } catch {}
+    const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+
+    if (!isOffline) {
+      try {
+        const { data, error } = await query;
+        if (!error && Array.isArray(data) && data.length > 0) items = data;
+      } catch {}
+    }
 
     if (items.length > 0) {
       syncManager.cacheData(CACHE_MENU_KEY, items);
+      try {
+        localStorage.setItem('pos_cached_menu_items', JSON.stringify(items));
+      } catch {}
     } else {
       items = syncManager.getCachedData(CACHE_MENU_KEY, []);
+      if (items.length === 0) {
+        try {
+          const direct = localStorage.getItem('pos_cached_menu_items');
+          if (direct) items = JSON.parse(direct);
+        } catch {}
+      }
     }
 
-    // Attach category_name by fetching menu_categories
-    let catQuery = supabase.from('menu_categories').select('id, name');
-    if (tenant_id) catQuery = catQuery.eq('tenant_id', tenant_id);
-    const { data: cats } = await catQuery;
-    const catMap = {};
-    (cats || []).forEach(c => { catMap[c.id] = c.name; });
+    // Attach category_name safely with offline fallback
+    let catMap = {};
+    if (!isOffline) {
+      try {
+        let catQuery = supabase.from('menu_categories').select('id, name');
+        if (tenant_id) catQuery = catQuery.eq('tenant_id', tenant_id);
+        const { data: cats } = await catQuery;
+        if (Array.isArray(cats)) {
+          cats.forEach(c => { catMap[c.id] = c.name; });
+        }
+      } catch {}
+    }
+
+    if (Object.keys(catMap).length === 0) {
+      const cachedCats = syncManager.getCachedData(CACHE_CATS_KEY, []);
+      cachedCats.forEach(c => { catMap[c.id] = c.name; });
+    }
 
     return (items || []).map(it => ({
       ...it,
-      category_name: catMap[it.category_id] || ''
+      category_name: catMap[it.category_id] || it.category_name || ''
     }));
   }
 
