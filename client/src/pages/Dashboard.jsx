@@ -5,7 +5,7 @@ import api from '../utils/api';
 import toast from 'react-hot-toast';
 import {
   DollarSign, ShoppingCart, Users, AlertTriangle, TrendingUp, TrendingDown,
-  Package, UtensilsCrossed, UserCheck, CreditCard, Clock, ArrowUpRight, ArrowDownRight, RefreshCw, Globe
+  Package, UtensilsCrossed, UserCheck, CreditCard, Clock, ArrowUpRight, ArrowDownRight, RefreshCw
 } from 'lucide-react';
 
 const STATUS_COLORS = {
@@ -144,47 +144,6 @@ export default function Dashboard() {
 
   return (
     <div className={isUrdu ? 'font-urdu' : ''}>
-      {/* Top Language Toggle Banner / Option on Dashboard */}
-      <div className="bg-gradient-to-r from-orange-600 to-amber-600 rounded-2xl p-4 text-white shadow-md mb-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-white/20 backdrop-blur-sm rounded-xl">
-            <Globe size={24} className="text-white" />
-          </div>
-          <div>
-            <h3 className="font-bold text-base leading-tight">
-              {isUrdu ? 'زبان کا انتخاب (Language Selection)' : 'Language Selection / زبان کا انتخاب'}
-            </h3>
-            <p className="text-xs text-orange-100">
-              {isUrdu ? 'اردو یا انگلش منتخب کریں - پورا سافٹ ویئر خودکار تبدیل ہو جائے گا' : 'Choose English or Urdu - the entire software switches automatically'}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center bg-black/20 p-1.5 rounded-xl backdrop-blur-sm border border-white/20 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => setLanguage('en')}
-            className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs md:text-sm font-bold transition-all ${
-              !isUrdu
-                ? 'bg-white text-orange-700 shadow-md scale-105'
-                : 'text-white/80 hover:text-white hover:bg-white/10'
-            }`}
-          >
-            🇬🇧 English
-          </button>
-          <button
-            type="button"
-            onClick={() => setLanguage('ur')}
-            className={`flex-1 sm:flex-initial px-4 py-2 rounded-lg text-xs md:text-sm font-bold transition-all ${
-              isUrdu
-                ? 'bg-white text-orange-700 shadow-md scale-105'
-                : 'text-white/80 hover:text-white hover:bg-white/10'
-            }`}
-          >
-            🇵🇰 اردو (Urdu)
-          </button>
-        </div>
-      </div>
-
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-800">{t('dashboard_title')}</h1>

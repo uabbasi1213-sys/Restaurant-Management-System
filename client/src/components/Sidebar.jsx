@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { LayoutDashboard, Users, Settings, FileText, FolderOpen, UtensilsCrossed, Package, Truck, ShoppingCart, Monitor, ClipboardList, ChefHat, UserCheck, TrendingDown, TrendingUp, CalendarCheck, BarChart3, Database, X, LogOut, User, Globe } from 'lucide-react';
+import { LayoutDashboard, Users, Settings, FileText, FolderOpen, UtensilsCrossed, Package, Truck, ShoppingCart, Monitor, ClipboardList, ChefHat, UserCheck, TrendingDown, TrendingUp, CalendarCheck, BarChart3, Database, X, LogOut, User } from 'lucide-react';
 
 const allLinks = [
   { to: '/', label: 'Dashboard', key: 'nav_dashboard', icon: LayoutDashboard, permission: 'dashboard' },
@@ -100,34 +100,6 @@ export default function Sidebar({ isOpen, onClose }) {
             </NavLink>
           ))}
         </nav>
-
-        {/* Language Quick Switch in Sidebar */}
-        <div className="px-3 py-2 border-t border-slate-800 bg-slate-950/40">
-          <div className="flex items-center justify-between bg-slate-800/80 p-1 rounded-lg">
-            <button
-              type="button"
-              onClick={() => setLanguage('en')}
-              className={`flex-1 py-1 px-2 text-xs font-semibold rounded-md transition-all ${
-                !isUrdu
-                  ? 'bg-orange-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              English
-            </button>
-            <button
-              type="button"
-              onClick={() => setLanguage('ur')}
-              className={`flex-1 py-1 px-2 text-xs font-semibold rounded-md transition-all ${
-                isUrdu
-                  ? 'bg-orange-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              اردو
-            </button>
-          </div>
-        </div>
 
         {/* User Info + Logout */}
         <div className="p-3 border-t border-slate-700">
