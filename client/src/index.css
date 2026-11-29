@@ -1,4 +1,28 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap');
+
+/* Jameel Noori Nastaleeq Web Font Definition */
+@font-face {
+  font-family: 'Jameel Noori Nastaleeq';
+  src: local('Jameel Noori Nastaleeq'),
+       local('JameelNooriNastaleeq'),
+       url('https://cdn.jsdelivr.net/gh/fontiran/jameel-noori-nastaleeq/Jameel%20Noori%20Nastaleeq.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/gh/fontiran/jameel-noori-nastaleeq/Jameel%20Noori%20Nastaleeq.woff') format('woff'),
+       url('https://cdn.jsdelivr.net/gh/fontiran/jameel-noori-nastaleeq/Jameel%20Noori%20Nastaleeq.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Jameel Noori Nastaleeq';
+  src: local('Jameel Noori Nastaleeq Bold'),
+       local('JameelNooriNastaleeq-Bold'),
+       url('https://cdn.jsdelivr.net/gh/fontiran/jameel-noori-nastaleeq/Jameel%20Noori%20Nastaleeq.woff2') format('woff2'),
+       url('https://cdn.jsdelivr.net/gh/fontiran/jameel-noori-nastaleeq/Jameel%20Noori%20Nastaleeq.ttf') format('truetype');
+  font-weight: bold;
+  font-style: normal;
+  font-display: swap;
+}
 
 @tailwind base;
 @tailwind components;
@@ -9,17 +33,41 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
 }
 
-body.lang-urdu {
-  font-family: 'Noto Sans Arabic', 'Segoe UI', Tahoma, 'Jameel Noori Nastaleeq', Arial, sans-serif;
-  letter-spacing: 0.01em;
-}
-
-.font-urdu {
-  font-family: 'Noto Sans Arabic', 'Segoe UI', Tahoma, 'Jameel Noori Nastaleeq', Arial, sans-serif;
-}
-
+/* Beautiful Urdu Typography with Jameel Noori Nastaleeq & Noto Nastaliq Urdu */
+body.lang-urdu,
+.font-urdu,
 .font-nastaliq {
-  font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', serif;
+  font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Urdu Typesetting', 'Alvi Nastaleeq', serif;
+}
+
+body.lang-urdu {
+  line-height: 1.85;
+}
+
+/* Apply graceful Nastaliq to all Urdu UI elements */
+body.lang-urdu h1,
+body.lang-urdu h2,
+body.lang-urdu h3,
+body.lang-urdu h4,
+body.lang-urdu p,
+body.lang-urdu span,
+body.lang-urdu button,
+body.lang-urdu a,
+body.lang-urdu th,
+body.lang-urdu td,
+body.lang-urdu label,
+body.lang-urdu select,
+body.lang-urdu input {
+  font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Urdu Typesetting', 'Alvi Nastaleeq', serif;
+}
+
+/* Ensure comfortable line spacing for Urdu characters so dots/nuqtas don't clip */
+body.lang-urdu .text-xs {
+  line-height: 1.6;
+}
+
+body.lang-urdu .text-sm {
+  line-height: 1.7;
 }
 
 ::-webkit-scrollbar { width: 6px; }
