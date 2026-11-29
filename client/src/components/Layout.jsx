@@ -1,15 +1,24 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { Menu, LogOut, Globe } from 'lucide-react';
+import { syncManager } from '../utils/syncManager';
+import { Menu, LogOut, Globe, RefreshCw } from 'lucide-react';
 
 export default function Layout() {
   const { tenant, profile, logout } = useAuth();
   const { language, setLanguage, isUrdu, t } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [syncStatus, setSyncStatus] = useState(() => syncManager.getStatus());
+
+  useEffect(() => {
+    const unsubscribe = syncManager.subscribe((st) => {
+      setSyncStatus({ ...st });
+    });
+    return unsubscribe;
+  }, []);
 
   const handleLogout = () => {
     setShowUserMenu(false);
@@ -36,6 +45,50 @@ export default function Layout() {
           <h2 className="text-base md:text-lg font-semibold text-gray-700 truncate flex-1">
             {tenant?.name || t('app_name')}
           </h2>
+
+          {/* Offline/Online Cloud Sync Status Badge */}
+          <div className="mr-2 md:mr-3">
+            {syncStatus.isSyncing ? (
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                <RefreshCw size={12} className="animate-spin text-blue-600" />
+                <span className="hidden sm:inline">{isUrdu ? 'کلاؤڈ سنک ہو رہا ہے...' : 'Syncing...'}</span>
+              </div>
+            ) : !syncStatus.isOnline ? (
+              <div
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200"
+                title={isUrdu ? 'انٹرنیٹ منقطع ہے، آرڈرز لوکل محفوظ ہیں' : 'Internet disconnected, orders saved locally'}
+              >
+                <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+                <span>{isUrdu ? 'آف لائن' : 'Offline'}</span>
+                {syncStatus.pendingCount > 0 && (
+                  <span className="bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded-full text-[10px] font-bold">
+                    {syncStatus.pendingCount}
+                  </span>
+                )}
+              </div>
+            ) : syncStatus.pendingCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => syncManager.syncNow()}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 hover:bg-orange-100 transition active:scale-95"
+                title={isUrdu ? 'کلاؤڈ پر بھیجنے کے لیے کلک کریں' : 'Click to sync pending orders'}
+              >
+                <RefreshCw size={12} className="text-orange-600" />
+                <span>{isUrdu ? 'سنک کریں' : 'Sync'}</span>
+                <span className="bg-orange-200 text-orange-900 px-1.5 py-0.5 rounded-full text-[10px] font-bold">
+                  {syncStatus.pendingCount}
+                </span>
+              </button>
+            ) : (
+              <div
+                className="flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] font-semibold text-emerald-700 bg-emerald-50/80 border border-emerald-200/60"
+                title={isUrdu ? 'کلاؤڈ کنیکٹڈ ہے' : 'Connected to cloud'}
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span className="hidden sm:inline">{isUrdu ? 'آن لائن' : 'Online'}</span>
+              </div>
+            )}
+          </div>
 
           {/* Language Switcher Button in Header */}
           <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-lg border border-gray-200 mr-2 md:mr-3">

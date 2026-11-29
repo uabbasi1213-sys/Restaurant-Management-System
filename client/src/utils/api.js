@@ -1,4 +1,9 @@
 import { supabase } from '../supabase';
+import { syncManager, CACHE_MENU_KEY, CACHE_CATS_KEY, CACHE_TABLES_KEY } from './syncManager';
+
+if (supabase) {
+  syncManager.setSupabaseClient(supabase);
+}
 
 const isElectron = import.meta.env.VITE_MODE === 'electron';
 const BASE_URL = isElectron
@@ -178,12 +183,22 @@ async function supabaseTableOp(tableName, method, path, body, orderCol = 'create
     if (orderCol) {
       query = query.order(orderCol, { ascending: false });
     }
-    const { data, error } = await query;
-    if (error) {
-      console.warn(`Supabase SELECT ${tableName} error:`, error.message);
-      return [];
+    let result = [];
+    try {
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) {
+        result = data;
+        if (tableName === 'menu_categories') syncManager.cacheData(CACHE_CATS_KEY, data);
+        if (tableName === 'tenants') syncManager.cacheData(CACHE_TABLES_KEY, data);
+        return result;
+      }
+    } catch (err) {
+      console.warn(`Supabase SELECT ${tableName} network fallback:`, err.message);
     }
-    return data || [];
+
+    if (tableName === 'menu_categories') return syncManager.getCachedData(CACHE_CATS_KEY, []);
+    if (tableName === 'tenants') return syncManager.getCachedData(CACHE_TABLES_KEY, []);
+    return result;
   }
 
   if (method === 'POST') {
@@ -287,25 +302,45 @@ async function handleOrderOps(method, path, body) {
 
   // GET /orders or GET /kitchen/orders or GET /kitchen
   if (method === 'GET' && (cleanPath === '/orders' || cleanPath === '/kitchen/orders' || cleanPath === '/kitchen')) {
-    let query = supabase.from('orders').select('*').order('created_at', { ascending: false });
-    if (tenant_id) query = query.eq('tenant_id', tenant_id);
-    if (cleanPath.includes('kitchen')) {
-      query = query.in('status', ['pending', 'preparing', 'ready']);
+    let orders = [];
+    try {
+      let query = supabase.from('orders').select('*').order('created_at', { ascending: false });
+      if (tenant_id) query = query.eq('tenant_id', tenant_id);
+      if (cleanPath.includes('kitchen')) {
+        query = query.in('status', ['pending', 'preparing', 'ready']);
+      }
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) orders = data;
+    } catch {}
+
+    // Merge offline orders if any exist locally
+    const offlineOrders = syncManager.getOfflineOrders();
+    if (offlineOrders.length > 0) {
+      let filteredOffline = offlineOrders;
+      if (cleanPath.includes('kitchen')) {
+        filteredOffline = offlineOrders.filter(o => ['pending', 'preparing', 'ready'].includes(o.status));
+      }
+      const existingIds = new Set(orders.map(o => o.order_number || o.id));
+      const toAdd = filteredOffline.filter(o => !existingIds.has(o.order_number) && !existingIds.has(o.id));
+      orders = [...toAdd, ...orders];
     }
-    const { data: orders, error } = await query;
-    if (error) return [];
+
     if (!orders || orders.length === 0) return [];
 
-    const orderIds = orders.map(o => o.id);
-    let itemsQuery = supabase.from('order_items').select('*').in('order_id', orderIds);
-    if (tenant_id) itemsQuery = itemsQuery.eq('tenant_id', tenant_id);
-    const { data: orderItems } = await itemsQuery;
+    const onlineOrderIds = orders.filter(o => !String(o.id).startsWith('offline_')).map(o => o.id);
+    let itemsByOrder = {};
 
-    const itemsByOrder = {};
-    (orderItems || []).forEach(item => {
-      if (!itemsByOrder[item.order_id]) itemsByOrder[item.order_id] = [];
-      itemsByOrder[item.order_id].push(item);
-    });
+    if (onlineOrderIds.length > 0) {
+      try {
+        let itemsQuery = supabase.from('order_items').select('*').in('order_id', onlineOrderIds);
+        if (tenant_id) itemsQuery = itemsQuery.eq('tenant_id', tenant_id);
+        const { data: orderItems } = await itemsQuery;
+        (orderItems || []).forEach(item => {
+          if (!itemsByOrder[item.order_id]) itemsByOrder[item.order_id] = [];
+          itemsByOrder[item.order_id].push(item);
+        });
+      } catch {}
+    }
 
     return orders.map(o => {
       let waiter_name = o.waiter_name || null;
@@ -321,7 +356,7 @@ async function handleOrderOps(method, path, body) {
         ...o,
         waiter_name,
         waiter_id,
-        items: itemsByOrder[o.id] || []
+        items: o.items || itemsByOrder[o.id] || []
       };
     });
   }
@@ -383,25 +418,66 @@ async function handleOrderOps(method, path, body) {
     let orderErr = null;
     let orderToInsert = { ...payload };
 
-    try {
-      const res = await supabase.from('orders').insert([orderToInsert]).select().single();
-      newOrder = res.data;
-      orderErr = res.error;
-    } catch (e) {
-      orderErr = e;
+    const isNetworkDisconnected = typeof navigator !== 'undefined' && !navigator.onLine;
+
+    if (!isNetworkDisconnected) {
+      try {
+        const res = await supabase.from('orders').insert([orderToInsert]).select().single();
+        newOrder = res.data;
+        orderErr = res.error;
+      } catch (e) {
+        orderErr = e;
+      }
+
+      if (orderErr && (orderErr.message?.includes('waiter_') || orderErr.message?.includes('column'))) {
+        delete orderToInsert.waiter_id;
+        delete orderToInsert.waiter_name;
+        try {
+          const res = await supabase.from('orders').insert([orderToInsert]).select().single();
+          newOrder = res.data;
+          orderErr = res.error;
+        } catch (e) {
+          orderErr = e;
+        }
+      }
     }
 
-    if (orderErr && (orderErr.message?.includes('waiter_') || orderErr.message?.includes('column'))) {
-      delete orderToInsert.waiter_id;
-      delete orderToInsert.waiter_name;
-      const res = await supabase.from('orders').insert([orderToInsert]).select().single();
-      newOrder = res.data;
-      orderErr = res.error;
-    }
+    // Offline Fallback: If network disconnected or fetch failed, save locally & queue for sync
+    const isNetworkErr = isNetworkDisconnected || (orderErr && (
+      orderErr.message?.toLowerCase().includes('fetch') ||
+      orderErr.message?.toLowerCase().includes('network') ||
+      orderErr.message?.toLowerCase().includes('offline') ||
+      orderErr.message?.toLowerCase().includes('failed')
+    ));
 
-    if (orderErr) {
-      console.error('Supabase INSERT order error:', orderErr.message);
-      throw new Error(orderErr.message);
+    if (isNetworkErr || !newOrder) {
+      const offlineId = 'offline_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+      newOrder = {
+        ...orderToInsert,
+        id: offlineId,
+        status: orderToInsert.status || 'preparing',
+        created_at: orderToInsert.created_at || new Date().toISOString()
+      };
+
+      const fullCartItems = cartItems.map(item => ({
+        ...item,
+        order_id: offlineId,
+        price: Number(item.price) || 0,
+        quantity: Number(item.quantity) || 1,
+        total: Number(item.total) || ((Number(item.price) || 0) * (Number(item.quantity) || 1))
+      }));
+      newOrder.items = fullCartItems;
+
+      // Save to offline storage and queue for auto-sync when online
+      syncManager.addOfflineOrder(newOrder);
+      syncManager.enqueue('CREATE_ORDER', {
+        offlineId,
+        orderToInsert,
+        cartItems: fullCartItems,
+        tenant_id
+      });
+
+      return newOrder;
     }
 
     let insertedItems = [];
@@ -474,6 +550,13 @@ async function handleOrderOps(method, path, body) {
     if (payload.tax      !== undefined) payload.tax      = Number(payload.tax)      || 0;
     if (payload.discount !== undefined) payload.discount = Number(payload.discount) || 0;
     if (payload.total    !== undefined) payload.total    = Number(payload.total)    || 0;
+
+    // Offline order update or offline mode fallback
+    if (String(id).startsWith('offline_') || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+      syncManager.updateOfflineOrder(id, { ...payload, ...(cartItems ? { items: cartItems } : {}) });
+      syncManager.enqueue('UPDATE_ORDER', { id, updateData: payload });
+      return { id, ...payload, ...(cartItems ? { items: cartItems } : {}) };
+    }
 
     let query = supabase.from('orders').update(payload).eq('id', id);
     if (tenant_id) query = query.eq('tenant_id', tenant_id);
@@ -1587,10 +1670,16 @@ async function handleMenuItemOps(method, path, body) {
     }
 
     query = query.order('name', { ascending: true });
-    const { data: items, error } = await query;
-    if (error) {
-      console.warn('Supabase SELECT menu_items error:', error.message);
-      return [];
+    let items = [];
+    try {
+      const { data, error } = await query;
+      if (!error && Array.isArray(data)) items = data;
+    } catch {}
+
+    if (items.length > 0) {
+      syncManager.cacheData(CACHE_MENU_KEY, items);
+    } else {
+      items = syncManager.getCachedData(CACHE_MENU_KEY, []);
     }
 
     // Attach category_name by fetching menu_categories
