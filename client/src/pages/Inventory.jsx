@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import { Plus, Pencil, Trash2, X, Search, AlertTriangle, Package } from 'lucide-react';
 
@@ -14,6 +15,7 @@ export default function Inventory() {
   const [showLowOnly, setShowLowOnly] = useState(false);
   const [form, setForm] = useState({ name: '', quantity: '', unit: 'KG', cost: '', low_stock_threshold: '10' });
   const { profile } = useAuth();
+  const { isUrdu, t } = useLanguage();
 
   useEffect(() => {
     loadItems();
@@ -80,14 +82,14 @@ export default function Inventory() {
   };
 
   return (
-    <div>
+    <div className={isUrdu ? 'font-urdu' : ''}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Inventory Management</h1>
-          <p className="text-gray-500 text-sm">{items.length} items in stock</p>
+          <h1 className="text-2xl font-bold text-gray-800">{isUrdu ? 'اسٹاک اور انوینٹری مینجمنٹ' : 'Inventory Management'}</h1>
+          <p className="text-gray-500 text-sm">{items.length} {isUrdu ? 'اشیاء موجود ہیں' : 'items in stock'}</p>
         </div>
         <button onClick={openAdd} className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl font-medium transition">
-          <Plus size={18} /> Add Stock Item
+          <Plus size={18} /> {isUrdu ? 'نیا اسٹاک آئٹم شامل کریں' : 'Add Stock Item'}
         </button>
       </div>
 
@@ -96,8 +98,12 @@ export default function Inventory() {
         <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex items-center gap-3">
           <AlertTriangle size={24} className="text-red-500 flex-shrink-0" />
           <div className="flex-1">
-            <p className="font-semibold text-red-700">{lowStockCount} item{lowStockCount > 1 ? 's' : ''} low on stock!</p>
-            <p className="text-sm text-red-500">These items need to be restocked soon.</p>
+            <p className="font-semibold text-red-700">
+              {isUrdu ? `${lowStockCount} اشیاء کا اسٹاک کم ہے!` : `${lowStockCount} item${lowStockCount > 1 ? 's' : ''} low on stock!`}
+            </p>
+            <p className="text-sm text-red-500">
+              {isUrdu ? 'یہ سامان جلد نیا خریدنے کی ضرورت ہے۔' : 'These items need to be restocked soon.'}
+            </p>
           </div>
           <button
             onClick={() => setShowLowOnly(!showLowOnly)}
@@ -105,7 +111,7 @@ export default function Inventory() {
               showLowOnly ? 'bg-red-600 text-white' : 'bg-red-100 text-red-700 hover:bg-red-200'
             }`}
           >
-            {showLowOnly ? 'Show All' : 'Show Low Stock'}
+            {showLowOnly ? (isUrdu ? 'تمام دکھائیں' : 'Show All') : (isUrdu ? 'صرف کم اسٹاک دکھائیں' : 'Show Low Stock')}
           </button>
         </div>
       )}
@@ -118,7 +124,7 @@ export default function Inventory() {
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search inventory..."
+            placeholder={isUrdu ? 'اسٹاک میں تلاش کریں...' : 'Search inventory...'}
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
           />
         </div>
@@ -130,12 +136,12 @@ export default function Inventory() {
           <table className="w-full">
             <thead className="bg-gray-50 border-b">
               <tr>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Item</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Quantity</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Unit</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Cost</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
-                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'آئٹم کا نام' : 'Item'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'موجودہ مقدار' : 'Quantity'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'یونٹ' : 'Unit'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'قیمت خرید (کاسٹ)' : 'Cost'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'حالت' : 'Status'}</th>
+                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'کارروائی' : 'Actions'}</th>
               </tr>
             </thead>
             <tbody className="divide-y">

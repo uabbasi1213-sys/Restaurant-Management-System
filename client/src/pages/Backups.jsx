@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import api from '../utils/api';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import { Database, Download, Trash2, RefreshCw, HardDrive, Server, Shield, RotateCcw, Plus } from 'lucide-react';
 
@@ -22,6 +23,7 @@ export default function Backups() {
   const [systemInfo, setSystemInfo] = useState(null);
   const [creating, setCreating] = useState(false);
   const [tab, setTab] = useState('backups');
+  const { isUrdu, t } = useLanguage();
 
   useEffect(() => { loadData(); }, []);
 
@@ -69,25 +71,27 @@ export default function Backups() {
   };
 
   return (
-    <div>
+    <div className={isUrdu ? 'font-urdu' : ''}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2"><Database size={28} /> Backup & System</h1>
+          <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+            <Database size={28} /> {isUrdu ? 'بیک اپ اور سسٹم' : 'Backup & System'}
+          </h1>
         </div>
         <button onClick={createBackup} disabled={creating}
           className="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl font-semibold flex items-center gap-2 transition disabled:opacity-50">
           {creating ? <RefreshCw size={18} className="animate-spin" /> : <Plus size={18} />}
-          {creating ? 'Creating...' : 'Create Backup'}
+          {creating ? (isUrdu ? 'بیک اپ بن رہا ہے...' : 'Creating...') : (isUrdu ? 'نیا بیک اپ بنائیں' : 'Create Backup')}
         </button>
       </div>
 
       {/* Tabs */}
       <div className="flex gap-2 bg-gray-100 rounded-xl p-1 mb-6">
-        <button onClick={() => setTab('backups')} className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition ${tab === 'backups' ? 'bg-white shadow-sm text-orange-600' : 'text-gray-600'}`}>
-          Backups
+        <button onClick={() => setTab('backups')} className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition ${tab === 'backups' ? 'bg-white shadow-sm text-orange-600 font-bold' : 'text-gray-600'}`}>
+          {isUrdu ? 'بیک اپ فائلز' : 'Backups'}
         </button>
-        <button onClick={() => setTab('system')} className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition ${tab === 'system' ? 'bg-white shadow-sm text-orange-600' : 'text-gray-600'}`}>
-          System Info
+        <button onClick={() => setTab('system')} className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition ${tab === 'system' ? 'bg-white shadow-sm text-orange-600 font-bold' : 'text-gray-600'}`}>
+          {isUrdu ? 'سسٹم کی معلومات' : 'System Info'}
         </button>
       </div>
 

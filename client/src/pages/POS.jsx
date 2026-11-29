@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import {
   Plus, Minus, Trash2, ShoppingCart, ImageIcon, Send, X, Receipt, Printer, Eye,
@@ -11,6 +12,7 @@ import { printInvoice } from '../utils/printInvoice';
 
 export default function POS() {
   const { profile, tenant } = useAuth();
+  const { isUrdu, t } = useLanguage();
   const [categories, setCategories] = useState([]);
   const [menuItems, setMenuItems] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -375,29 +377,34 @@ export default function POS() {
 
         {/* Order Type */}
         <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
-          {['dine-in', 'takeaway', 'delivery'].map(type => (
-            <button
-              key={type}
-              onClick={() => setOrderType(type)}
-              className={`flex-1 py-1.5 rounded-md text-xs font-medium transition capitalize ${
-                orderType === type ? 'bg-orange-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-200'
-              }`}
-            >{type}</button>
-          ))}
+          {['dine-in', 'takeaway', 'delivery'].map(type => {
+            const typeLabel = isUrdu 
+              ? (type === 'dine-in' ? 'ڈائن ان (بیٹھ کر)' : type === 'takeaway' ? 'پارسل' : 'ڈلیوری')
+              : type;
+            return (
+              <button
+                key={type}
+                onClick={() => setOrderType(type)}
+                className={`flex-1 py-1.5 rounded-md text-xs font-medium transition capitalize ${
+                  orderType === type ? 'bg-orange-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-200'
+                }`}
+              >{typeLabel}</button>
+            );
+          })}
         </div>
 
         {orderType === 'dine-in' && (
           <div className="mt-2 space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold text-gray-700 flex items-center gap-1">
-                <UtensilsCrossed size={12} className="text-orange-600" /> Table Selection
+                <UtensilsCrossed size={12} className="text-orange-600" /> {isUrdu ? 'ٹیبل منتخب کریں' : 'Table Selection'}
               </span>
               <button
                 type="button"
                 onClick={() => { setTableCountInput(tablesList.length); setShowTableModal(true); }}
                 className="text-[11px] text-orange-600 hover:text-orange-800 font-medium flex items-center gap-0.5"
               >
-                <Settings size={11} /> Manage ({tablesList.length})
+                <Settings size={11} /> {isUrdu ? 'ترتیب' : 'Manage'} ({tablesList.length})
               </button>
             </div>
 
@@ -523,21 +530,26 @@ export default function POS() {
           </div>
 
           <div className="flex justify-between text-lg font-bold text-gray-800 pt-2 border-t">
-            <span>Total</span>
+            <span>{isUrdu ? 'کل رقم (Total)' : 'Total'}</span>
             <span className="text-orange-600">Rs. {grandTotal.toFixed(2)}</span>
           </div>
 
           {/* Payment Type */}
           <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
-            {['cash', 'card', 'online', 'credit'].map(type => (
-              <button
-                key={type}
-                onClick={() => setPaymentType(type)}
-                className={`flex-1 py-1.5 rounded-md text-xs font-medium transition capitalize ${
-                  paymentType === type ? 'bg-green-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-200'
-                }`}
-              >{type}</button>
-            ))}
+            {['cash', 'card', 'online', 'credit'].map(type => {
+              const payLabel = isUrdu
+                ? (type === 'cash' ? 'نقد' : type === 'card' ? 'کارڈ' : type === 'online' ? 'آن لائن' : 'ادھار')
+                : type;
+              return (
+                <button
+                  key={type}
+                  onClick={() => setPaymentType(type)}
+                  className={`flex-1 py-1.5 rounded-md text-xs font-medium transition capitalize ${
+                    paymentType === type ? 'bg-green-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-200'
+                  }`}
+                >{payLabel}</button>
+              );
+            })}
           </div>
 
           {/* Credit Customer Selector (Udhar Sale) */}
@@ -545,10 +557,10 @@ export default function POS() {
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs space-y-1.5">
               <div className="flex items-center justify-between font-bold text-amber-900">
                 <span className="flex items-center gap-1.5">
-                  <UserCheck size={14} className="text-amber-700" /> Select Customer (Khata) *
+                  <UserCheck size={14} className="text-amber-700" /> {isUrdu ? 'کسٹمر کھاتہ منتخب کریں *' : 'Select Customer (Khata) *'}
                 </span>
                 <span className="text-[10px] text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded font-semibold">
-                  Udhar Sale
+                  {isUrdu ? 'ادھار سیل' : 'Udhar Sale'}
                 </span>
               </div>
               <select
@@ -556,7 +568,7 @@ export default function POS() {
                 onChange={e => setSelectedCustomerId(e.target.value)}
                 className="w-full px-2.5 py-2 rounded-lg border border-amber-300 text-xs font-semibold focus:ring-2 focus:ring-amber-500 outline-none bg-white text-gray-800"
               >
-                <option value="">-- Choose Customer --</option>
+                <option value="">{isUrdu ? '-- کسٹمر منتخب کریں --' : '-- Choose Customer --'}</option>
                 {customers.map(c => (
                   <option key={c.id} value={c.id}>
                     {c.name} {c.phone ? `(${c.phone})` : ''} — Bal: Rs. {Number(c.balance || 0).toFixed(0)}
@@ -569,13 +581,13 @@ export default function POS() {
                 const newBal = currentBal + grandTotal;
                 return (
                   <div className="bg-white/90 rounded-lg p-1.5 text-[11px] text-gray-700 flex justify-between items-center border border-amber-200">
-                    <span>Current Udhar: <strong>Rs. {currentBal.toFixed(0)}</strong></span>
-                    <span className="text-red-600 font-bold">New Bal: Rs. {newBal.toFixed(0)}</span>
+                    <span>{isUrdu ? 'موجودہ ادھار' : 'Current Udhar'}: <strong>Rs. {currentBal.toFixed(0)}</strong></span>
+                    <span className="text-red-600 font-bold">{isUrdu ? 'نیا بیلنس' : 'New Bal'}: Rs. {newBal.toFixed(0)}</span>
                   </div>
                 );
               })() : (
                 <p className="text-[10px] text-amber-700 italic">
-                  Order amount will be added to selected customer's Khata.
+                  {isUrdu ? 'بل کی رقم منتخب کسٹمر کے کھاتے میں جمع ہو جائے گی۔' : "Order amount will be added to selected customer's Khata."}
                 </p>
               )}
             </div>
@@ -594,7 +606,7 @@ export default function POS() {
                 className="w-4 h-4 text-orange-600 rounded accent-orange-600"
               />
               <span className="font-medium text-gray-700 flex items-center gap-1.5">
-                <Printer size={13} className="text-gray-500" /> Auto-print invoice on place order
+                <Printer size={13} className="text-gray-500" /> {isUrdu ? 'آرڈر کنفرم ہوتے ہی رسید پرنٹ کریں' : 'Auto-print invoice on place order'}
               </span>
             </label>
           </div>
@@ -606,14 +618,14 @@ export default function POS() {
                 onClick={() => { updateTableOrder(); if (isMobile) setMobileCartOpen(false); }}
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 active:scale-95 shadow-sm"
               >
-                <RefreshCw size={16} /> Update Table ({activeTableOrder.order_number})
+                <RefreshCw size={16} /> {isUrdu ? 'ٹیبل آرڈر اپڈیٹ کریں' : 'Update Table'} ({activeTableOrder.order_number})
               </button>
               <button
                 type="button"
                 onClick={() => { settleTableBill(); if (isMobile) setMobileCartOpen(false); }}
                 className="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-bold text-base transition flex items-center justify-center gap-2 active:scale-95 shadow-sm"
               >
-                <CheckCircle2 size={18} /> Settle Bill & Free Table
+                <CheckCircle2 size={18} /> {isUrdu ? 'بل ادا کریں اور ٹیبل کلیئر کریں' : 'Settle Bill & Free Table'}
               </button>
             </div>
           ) : (
@@ -622,7 +634,7 @@ export default function POS() {
               onClick={() => { placeOrder(); if (isMobile) setMobileCartOpen(false); }}
               className="w-full bg-orange-600 hover:bg-orange-700 text-white py-3 rounded-xl font-bold text-lg transition flex items-center justify-center gap-2 active:scale-95"
             >
-              <Send size={20} /> Place Order
+              <Send size={20} /> {isUrdu ? 'آرڈر کنفرم کریں' : 'Place Order'}
             </button>
           )}
         </div>

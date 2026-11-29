@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import { BarChart3, TrendingUp, TrendingDown, Package, UserCheck, DollarSign, ShoppingCart, CreditCard, Calendar } from 'lucide-react';
 
@@ -14,6 +15,7 @@ const TABS = [
 
 export default function Reports() {
   const { profile } = useAuth();
+  const { isUrdu, t } = useLanguage();
   const [tab, setTab] = useState('sales');
   const [dateFrom, setDateFrom] = useState(new Date().toISOString().slice(0, 8) + '01');
   const [dateTo, setDateTo] = useState(new Date().toISOString().slice(0, 10));
@@ -52,44 +54,54 @@ export default function Reports() {
   };
 
   return (
-    <div>
+    <div className={isUrdu ? 'font-urdu' : ''}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2"><BarChart3 size={28} /> Reports</h1>
+          <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
+            <BarChart3 size={28} /> {isUrdu ? 'رپورٹس اور کاروباری تجزیہ' : 'Reports'}
+          </h1>
         </div>
       </div>
 
       {/* Tabs */}
       <div className="flex gap-1 bg-gray-100 rounded-xl p-1 mb-6 overflow-x-auto">
-        {TABS.map(t => (
-          <button key={t.key} onClick={() => setTab(t.key)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition whitespace-nowrap ${
-              tab === t.key ? 'bg-white shadow-sm text-orange-600' : 'text-gray-600 hover:bg-gray-200'
-            }`}>
-            <t.icon size={16} /> {t.label}
-          </button>
-        ))}
+        {TABS.map(t => {
+          const tabLabel = isUrdu ? (
+            t.key === 'sales' ? 'فروخت (سیلز)' :
+            t.key === 'profit-loss' ? 'نفع و نقصان' :
+            t.key === 'expenses' ? 'اخراجات' :
+            t.key === 'inventory' ? 'اسٹاک' : 'گاہک / کسٹمرز'
+          ) : t.label;
+          return (
+            <button key={t.key} onClick={() => setTab(t.key)}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition whitespace-nowrap ${
+                tab === t.key ? 'bg-white shadow-sm text-orange-600 font-bold' : 'text-gray-600 hover:bg-gray-200'
+              }`}>
+              <t.icon size={16} /> {tabLabel}
+            </button>
+          );
+        })}
       </div>
 
       {/* Date Filters (not for inventory) */}
       {tab !== 'inventory' && (
         <div className="bg-white rounded-xl shadow-sm p-4 mb-6 flex flex-wrap gap-3 items-end">
           <div>
-            <label className="text-xs text-gray-500 mb-1 block">From</label>
+            <label className="text-xs text-gray-500 mb-1 block">{isUrdu ? 'اس تاریخ سے' : 'From'}</label>
             <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
               className="px-3 py-2 rounded-lg border text-sm focus:ring-2 focus:ring-orange-500 outline-none" />
           </div>
           <div>
-            <label className="text-xs text-gray-500 mb-1 block">To</label>
+            <label className="text-xs text-gray-500 mb-1 block">{isUrdu ? 'اس تاریخ تک' : 'To'}</label>
             <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
               className="px-3 py-2 rounded-lg border text-sm focus:ring-2 focus:ring-orange-500 outline-none" />
           </div>
           <div className="flex gap-2">
             {[
-              { label: 'Today', fn: () => { const t = new Date().toISOString().slice(0,10); setDateFrom(t); setDateTo(t); }},
-              { label: 'This Week', fn: () => { const d = new Date(); d.setDate(d.getDate()-d.getDay()); setDateFrom(d.toISOString().slice(0,10)); setDateTo(new Date().toISOString().slice(0,10)); }},
-              { label: 'This Month', fn: () => { setDateFrom(new Date().toISOString().slice(0,8)+'01'); setDateTo(new Date().toISOString().slice(0,10)); }},
-              { label: 'Last 30 Days', fn: () => { const d = new Date(); d.setDate(d.getDate()-30); setDateFrom(d.toISOString().slice(0,10)); setDateTo(new Date().toISOString().slice(0,10)); }},
+              { label: isUrdu ? 'آج' : 'Today', fn: () => { const t = new Date().toISOString().slice(0,10); setDateFrom(t); setDateTo(t); }},
+              { label: isUrdu ? 'اس ہفتے' : 'This Week', fn: () => { const d = new Date(); d.setDate(d.getDate()-d.getDay()); setDateFrom(d.toISOString().slice(0,10)); setDateTo(new Date().toISOString().slice(0,10)); }},
+              { label: isUrdu ? 'اس مہینے' : 'This Month', fn: () => { setDateFrom(new Date().toISOString().slice(0,8)+'01'); setDateTo(new Date().toISOString().slice(0,10)); }},
+              { label: isUrdu ? 'پچھلے 30 دن' : 'Last 30 Days', fn: () => { const d = new Date(); d.setDate(d.getDate()-30); setDateFrom(d.toISOString().slice(0,10)); setDateTo(new Date().toISOString().slice(0,10)); }},
             ].map(q => (
               <button key={q.label} onClick={q.fn} className="px-3 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-medium text-gray-600 transition">{q.label}</button>
             ))}

@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import { Plus, Trash2, X, ShoppingCart, Filter } from 'lucide-react';
 
 export default function Purchases() {
   const { profile } = useAuth();
+  const { isUrdu, t } = useLanguage();
   const [purchases, setPurchases] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [inventory, setInventory] = useState([]);
@@ -84,14 +86,16 @@ export default function Purchases() {
   const grandTotal = purchases.reduce((sum, p) => sum + (p.total || 0), 0);
 
   return (
-    <div>
+    <div className={isUrdu ? 'font-urdu' : ''}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Purchase Module</h1>
-          <p className="text-gray-500 text-sm">{purchases.length} purchases — Total: Rs. {grandTotal.toFixed(2)}</p>
+          <h1 className="text-2xl font-bold text-gray-800">{isUrdu ? 'خریداریاں (پرچیزز)' : 'Purchase Module'}</h1>
+          <p className="text-gray-500 text-sm">
+            {purchases.length} {isUrdu ? 'خریداریاں — کل رقم' : 'purchases — Total'}: Rs. {grandTotal.toFixed(2)}
+          </p>
         </div>
         <button onClick={openAdd} className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl font-medium transition">
-          <Plus size={18} /> New Purchase
+          <Plus size={18} /> {isUrdu ? 'نئی خریداری درج کریں' : 'New Purchase'}
         </button>
       </div>
 
@@ -104,7 +108,7 @@ export default function Purchases() {
             onChange={e => setFilterSupplier(e.target.value)}
             className="px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
           >
-            <option value="">All Suppliers</option>
+            <option value="">{isUrdu ? 'تمام سپلائرز' : 'All Suppliers'}</option>
             {suppliers.map(s => (
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}

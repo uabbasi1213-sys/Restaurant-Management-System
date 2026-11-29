@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import { Plus, Pencil, Trash2, X, Search, ImageIcon, ToggleLeft, ToggleRight, Upload, Loader2 } from 'lucide-react';
 
 export default function MenuItems() {
   const { profile } = useAuth();
+  const { isUrdu, t } = useLanguage();
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -166,14 +168,14 @@ export default function MenuItems() {
   });
 
   return (
-    <div>
+    <div className={isUrdu ? 'font-urdu' : ''}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Menu Items</h1>
-          <p className="text-gray-500 text-sm">{filteredItems.length} items</p>
+          <h1 className="text-2xl font-bold text-gray-800">{isUrdu ? 'مینو آئٹمز' : 'Menu Items'}</h1>
+          <p className="text-gray-500 text-sm">{filteredItems.length} {isUrdu ? 'آئٹمز' : 'items'}</p>
         </div>
         <button onClick={openAdd} className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl font-medium transition">
-          <Plus size={18} /> Add Item
+          <Plus size={18} /> {isUrdu ? 'نیا آئٹم شامل کریں' : 'Add Item'}
         </button>
       </div>
 
@@ -186,7 +188,7 @@ export default function MenuItems() {
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Search menu items..."
+              placeholder={isUrdu ? 'مینو آئٹمز میں تلاش کریں...' : 'Search menu items...'}
               className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none"
             />
           </div>
@@ -197,7 +199,7 @@ export default function MenuItems() {
                 !selectedCategory ? 'bg-orange-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
-              All
+              {isUrdu ? 'تمام' : 'All'}
             </button>
             {categories.map(cat => (
               <button

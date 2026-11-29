@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import { Plus, Pencil, Trash2, X, FolderOpen, UtensilsCrossed } from 'lucide-react';
 
 export default function MenuCategories() {
   const { profile } = useAuth();
+  const { isUrdu, t } = useLanguage();
   const [categories, setCategories] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -67,14 +69,14 @@ export default function MenuCategories() {
   };
 
   return (
-    <div>
+    <div className={isUrdu ? 'font-urdu' : ''}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Menu Categories</h1>
-          <p className="text-gray-500 text-sm">{categories.length} categories</p>
+          <h1 className="text-2xl font-bold text-gray-800">{isUrdu ? 'مینو کیٹیگریز' : 'Menu Categories'}</h1>
+          <p className="text-gray-500 text-sm">{categories.length} {isUrdu ? 'کیٹیگریز موجود ہیں' : 'categories'}</p>
         </div>
         <button onClick={openAdd} className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl font-medium transition">
-          <Plus size={18} /> Add Category
+          <Plus size={18} /> {isUrdu ? 'نئی کیٹیگری بنائیں' : 'Add Category'}
         </button>
       </div>
 

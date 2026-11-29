@@ -1,30 +1,32 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { LayoutDashboard, Users, Settings, FileText, FolderOpen, UtensilsCrossed, Package, Truck, ShoppingCart, Monitor, ClipboardList, ChefHat, UserCheck, TrendingDown, TrendingUp, CalendarCheck, BarChart3, Database, X, LogOut, User } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+import { LayoutDashboard, Users, Settings, FileText, FolderOpen, UtensilsCrossed, Package, Truck, ShoppingCart, Monitor, ClipboardList, ChefHat, UserCheck, TrendingDown, TrendingUp, CalendarCheck, BarChart3, Database, X, LogOut, User, Globe } from 'lucide-react';
 
 const allLinks = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, permission: 'dashboard' },
-  { to: '/users', label: 'Users', icon: Users, permission: 'users' },
-  { to: '/menu/categories', label: 'Categories', icon: FolderOpen, permission: 'menu' },
-  { to: '/menu/items', label: 'Menu Items', icon: UtensilsCrossed, permission: 'menu' },
-  { to: '/inventory', label: 'Inventory', icon: Package, permission: 'inventory' },
-  { to: '/suppliers', label: 'Suppliers', icon: Truck, permission: 'suppliers' },
-  { to: '/purchases', label: 'Purchases', icon: ShoppingCart, permission: 'purchases' },
-  { to: '/pos', label: 'POS / Billing', icon: Monitor, permission: 'pos' },
-  { to: '/orders', label: 'Orders', icon: ClipboardList, permission: 'orders' },
-  { to: '/kitchen', label: 'Kitchen (KDS)', icon: ChefHat, permission: 'kitchen' },
-  { to: '/customers', label: 'Customers', icon: UserCheck, permission: 'customers' },
-  { to: '/expenses', label: 'Expenses', icon: TrendingDown, permission: 'expenses' },
-  { to: '/income', label: 'Income', icon: TrendingUp, permission: 'income' },
-  { to: '/daily-closing', label: 'Daily Closing', icon: CalendarCheck, permission: 'daily_closing' },
-  { to: '/reports', label: 'Reports', icon: BarChart3, permission: 'reports' },
-  { to: '/backups', label: 'Backup & System', icon: Database, permission: 'backups' },
-  { to: '/settings', label: 'Settings', icon: Settings, permission: 'settings' },
-  { to: '/audit-logs', label: 'Audit Logs', icon: FileText, permission: 'audit_logs', superAdminOnly: true },
+  { to: '/', label: 'Dashboard', key: 'nav_dashboard', icon: LayoutDashboard, permission: 'dashboard' },
+  { to: '/users', label: 'Users', key: 'nav_users', icon: Users, permission: 'users' },
+  { to: '/menu/categories', label: 'Categories', key: 'nav_categories', icon: FolderOpen, permission: 'menu' },
+  { to: '/menu/items', label: 'Menu Items', key: 'nav_menu_items', icon: UtensilsCrossed, permission: 'menu' },
+  { to: '/inventory', label: 'Inventory', key: 'nav_inventory', icon: Package, permission: 'inventory' },
+  { to: '/suppliers', label: 'Suppliers', key: 'nav_suppliers', icon: Truck, permission: 'suppliers' },
+  { to: '/purchases', label: 'Purchases', key: 'nav_purchases', icon: ShoppingCart, permission: 'purchases' },
+  { to: '/pos', label: 'POS / Billing', key: 'nav_pos', icon: Monitor, permission: 'pos' },
+  { to: '/orders', label: 'Orders', key: 'nav_orders', icon: ClipboardList, permission: 'orders' },
+  { to: '/kitchen', label: 'Kitchen (KDS)', key: 'nav_kitchen', icon: ChefHat, permission: 'kitchen' },
+  { to: '/customers', label: 'Customers', key: 'nav_customers', icon: UserCheck, permission: 'customers' },
+  { to: '/expenses', label: 'Expenses', key: 'nav_expenses', icon: TrendingDown, permission: 'expenses' },
+  { to: '/income', label: 'Income', key: 'nav_income', icon: TrendingUp, permission: 'income' },
+  { to: '/daily-closing', label: 'Daily Closing', key: 'nav_daily_closing', icon: CalendarCheck, permission: 'daily_closing' },
+  { to: '/reports', label: 'Reports', key: 'nav_reports', icon: BarChart3, permission: 'reports' },
+  { to: '/backups', label: 'Backup & System', key: 'nav_backups', icon: Database, permission: 'backups' },
+  { to: '/settings', label: 'Settings', key: 'nav_settings', icon: Settings, permission: 'settings' },
+  { to: '/audit-logs', label: 'Audit Logs', key: 'nav_audit_logs', icon: FileText, permission: 'audit_logs', superAdminOnly: true },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
   const { tenant, hasPermission, isSuperAdmin, profile, logout } = useAuth();
+  const { language, setLanguage, isUrdu, t } = useLanguage();
 
   const links = allLinks.filter(link => {
     if (link.superAdminOnly) return isSuperAdmin;
@@ -63,7 +65,7 @@ export default function Sidebar({ isOpen, onClose }) {
               )}
               <div>
                 <h1 className="font-bold text-sm leading-tight">{tenant?.name || 'Restaurant'}</h1>
-                <p className="text-xs text-slate-400">Management System</p>
+                <p className="text-xs text-slate-400">{isUrdu ? 'ریسٹورنٹ مینجمنٹ سسٹم' : 'Management System'}</p>
               </div>
             </div>
             {/* Close button - sirf mobile pe dikhega */}
@@ -87,16 +89,44 @@ export default function Sidebar({ isOpen, onClose }) {
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
                   isActive
-                    ? 'bg-orange-600 text-white'
+                    ? 'bg-orange-600 text-white font-medium shadow-sm'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`
               }
             >
               <link.icon size={18} />
-              {link.label}
+              <span className={isUrdu ? 'font-medium' : ''}>{link.key ? t(link.key) : t(link.label)}</span>
             </NavLink>
           ))}
         </nav>
+
+        {/* Language Quick Switch in Sidebar */}
+        <div className="px-3 py-2 border-t border-slate-800 bg-slate-950/40">
+          <div className="flex items-center justify-between bg-slate-800/80 p-1 rounded-lg">
+            <button
+              type="button"
+              onClick={() => setLanguage('en')}
+              className={`flex-1 py-1 px-2 text-xs font-semibold rounded-md transition-all ${
+                !isUrdu
+                  ? 'bg-orange-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              English
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage('ur')}
+              className={`flex-1 py-1 px-2 text-xs font-semibold rounded-md transition-all ${
+                isUrdu
+                  ? 'bg-orange-600 text-white shadow'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              اردو
+            </button>
+          </div>
+        </div>
 
         {/* User Info + Logout */}
         <div className="p-3 border-t border-slate-700">
@@ -110,7 +140,7 @@ export default function Sidebar({ isOpen, onClose }) {
                 {profile?.full_name || profile?.email || 'Admin'}
               </p>
               <p className="text-xs text-slate-400 capitalize">
-                {profile?.role || 'Admin'}
+                {profile?.role ? t(profile.role) : (isUrdu ? 'ایڈمن' : 'Admin')}
               </p>
             </div>
           </div>
@@ -118,17 +148,17 @@ export default function Sidebar({ isOpen, onClose }) {
           {/* Logout Button */}
           <button
             onClick={() => {
-              if (window.confirm('Kya aap logout karna chahte hain?')) {
+              if (window.confirm(t('logout_confirm'))) {
                 logout();
               }
             }}
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-red-400 hover:bg-red-600 hover:text-white transition-colors"
           >
             <LogOut size={18} />
-            Logout
+            {t('logout')}
           </button>
 
-          <p className="text-center text-xs text-slate-600 mt-2">Restaurant MS v1.0</p>
+          <p className="text-center text-xs text-slate-600 mt-2">{t('version')}</p>
         </div>
       </aside>
     </>

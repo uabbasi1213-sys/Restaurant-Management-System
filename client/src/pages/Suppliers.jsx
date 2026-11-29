@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import { Plus, Pencil, Trash2, X, BookOpen, ArrowLeft, DollarSign, TrendingUp, TrendingDown, Truck } from 'lucide-react';
 
 export default function Suppliers() {
   const { profile } = useAuth();
+  const { isUrdu, t } = useLanguage();
   const [suppliers, setSuppliers] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -248,14 +250,14 @@ export default function Suppliers() {
 
   // --- SUPPLIERS LIST VIEW ---
   return (
-    <div>
+    <div className={isUrdu ? 'font-urdu' : ''}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Supplier Management</h1>
-          <p className="text-gray-500 text-sm">{suppliers.length} suppliers</p>
+          <h1 className="text-2xl font-bold text-gray-800">{isUrdu ? 'سپلائرز اور ڈیلرز' : 'Supplier Management'}</h1>
+          <p className="text-gray-500 text-sm">{suppliers.length} {isUrdu ? 'کل سپلائرز' : 'suppliers'}</p>
         </div>
         <button onClick={openAdd} className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl font-medium transition">
-          <Plus size={18} /> Add Supplier
+          <Plus size={18} /> {isUrdu ? 'نیا سپلائر شامل کریں' : 'Add Supplier'}
         </button>
       </div>
 
@@ -264,11 +266,11 @@ export default function Suppliers() {
           <table className="w-full">
             <thead className="bg-gray-50 border-b">
               <tr>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Supplier</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Company</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Phone</th>
-                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Balance</th>
-                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'سپلائر نام' : 'Supplier'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'کمپنی / دکان' : 'Company'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'فون نمبر' : 'Phone'}</th>
+                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'بقایا بیلنس' : 'Balance'}</th>
+                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'کارروائی' : 'Actions'}</th>
               </tr>
             </thead>
             <tbody className="divide-y">

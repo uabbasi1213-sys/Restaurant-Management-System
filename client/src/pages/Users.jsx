@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import { Plus, Pencil, Trash2, X, UserCheck, UserX } from 'lucide-react';
 
 export default function Users() {
   const { profile } = useAuth();
+  const { isUrdu, t } = useLanguage();
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
   const [showModal, setShowModal] = useState(false);
@@ -80,14 +82,14 @@ export default function Users() {
   };
 
   return (
-    <div>
+    <div className={isUrdu ? 'font-urdu' : ''}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">User Management</h1>
-          <p className="text-gray-500 text-sm">{users.length} total users</p>
+          <h1 className="text-2xl font-bold text-gray-800">{isUrdu ? 'صارفین اور عملہ (یوزرز)' : 'User Management'}</h1>
+          <p className="text-gray-500 text-sm">{users.length} {isUrdu ? 'کل یوزرز' : 'total users'}</p>
         </div>
         <button onClick={openAdd} className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl font-medium transition">
-          <Plus size={18} /> Add User
+          <Plus size={18} /> {isUrdu ? 'نیا صارف شامل کریں' : 'Add User'}
         </button>
       </div>
 
@@ -96,11 +98,11 @@ export default function Users() {
           <table className="w-full">
             <thead className="bg-gray-50 border-b">
               <tr>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">User</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Role</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Created</th>
-                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'صارف' : 'User'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'عہدہ (رول)' : 'Role'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'حالت' : 'Status'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'شمولیت کی تاریخ' : 'Created'}</th>
+                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'کارروائی' : 'Actions'}</th>
               </tr>
             </thead>
             <tbody className="divide-y">

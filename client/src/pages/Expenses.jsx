@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import { Plus, Edit2, Trash2, Search, X, TrendingDown, Calendar, Filter } from 'lucide-react';
 
@@ -13,6 +14,7 @@ const CAT_COLORS = {
 
 export default function Expenses() {
   const { profile } = useAuth();
+  const { isUrdu, t } = useLanguage();
   const [expenses, setExpenses] = useState([]);
   const [summary, setSummary] = useState({ today: 0, month: 0, byCategory: [] });
   const [categories, setCategories] = useState([]);
@@ -113,25 +115,25 @@ export default function Expenses() {
   };
 
   return (
-    <div>
+    <div className={isUrdu ? 'font-urdu' : ''}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Expenses</h1>
-          <p className="text-gray-500 text-sm">{expenses.length} entries</p>
+          <h1 className="text-2xl font-bold text-gray-800">{isUrdu ? 'روزانہ اخراجات' : 'Expenses'}</h1>
+          <p className="text-gray-500 text-sm">{expenses.length} {isUrdu ? 'اندراجات' : 'entries'}</p>
         </div>
         <button onClick={() => openForm()} className="bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-xl font-semibold flex items-center gap-2 transition">
-          <Plus size={18} /> Add Expense
+          <Plus size={18} /> {isUrdu ? 'نیا خرچ درج کریں' : 'Add Expense'}
         </button>
       </div>
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-xl shadow-sm p-4">
-          <p className="text-xs text-gray-500 mb-1">Today's Expenses</p>
+          <p className="text-xs text-gray-500 mb-1">{isUrdu ? 'آج کے اخراجات' : "Today's Expenses"}</p>
           <p className="text-2xl font-bold text-red-600">Rs. {summary.today?.toFixed(2)}</p>
         </div>
         <div className="bg-white rounded-xl shadow-sm p-4">
-          <p className="text-xs text-gray-500 mb-1">This Month</p>
+          <p className="text-xs text-gray-500 mb-1">{isUrdu ? 'اس ماہ کے اخراجات' : 'This Month'}</p>
           <p className="text-2xl font-bold text-red-600">Rs. {summary.month?.toFixed(2)}</p>
         </div>
         {summary.byCategory?.slice(0, 2).map(c => (

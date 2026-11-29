@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import { UserPlus, Edit2, Trash2, Search, X, Eye, CreditCard, Wallet, Phone, MapPin, Receipt } from 'lucide-react';
 
@@ -20,6 +21,7 @@ export default function Customers() {
   const [showTxnForm, setShowTxnForm] = useState(false);
   const [txnForm, setTxnForm] = useState({ type: 'payment', amount: '', description: '' });
   const { profile } = useAuth();
+  const { isUrdu, t } = useLanguage();
 
   useEffect(() => {
     if (profile?.id) {
@@ -129,14 +131,14 @@ export default function Customers() {
   };
 
   return (
-    <div>
+    <div className={isUrdu ? 'font-urdu' : ''}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Customers</h1>
-          <p className="text-gray-500 text-sm">{customers.length} customers</p>
+          <h1 className="text-2xl font-bold text-gray-800">{isUrdu ? 'کسٹمرز (گاہک اور کھاتہ)' : 'Customers'}</h1>
+          <p className="text-gray-500 text-sm">{customers.length} {isUrdu ? 'کل کسٹمرز' : 'customers'}</p>
         </div>
         <button onClick={() => openForm()} className="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2.5 rounded-xl font-semibold flex items-center gap-2 transition">
-          <UserPlus size={18} /> Add Customer
+          <UserPlus size={18} /> {isUrdu ? 'نیا کسٹمر شامل کریں' : 'Add Customer'}
         </button>
       </div>
 
@@ -146,7 +148,7 @@ export default function Customers() {
           <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
             type="text" value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Search by name or phone..."
+            placeholder={isUrdu ? 'نام یا فون نمبر سے تلاش کریں...' : 'Search by name or phone...'}
             className="w-full pl-10 pr-4 py-2.5 rounded-lg border focus:ring-2 focus:ring-orange-500 outline-none"
           />
         </div>
@@ -158,13 +160,13 @@ export default function Customers() {
           <table className="w-full">
             <thead className="bg-gray-50 border-b">
               <tr>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Name</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Phone</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Address</th>
-                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Balance</th>
-                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Orders</th>
-                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Total Spent</th>
-                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'گاہک کا نام' : 'Name'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'فون نمبر' : 'Phone'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'پتہ' : 'Address'}</th>
+                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'بقایا بیلنس' : 'Balance'}</th>
+                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'کل آرڈرز' : 'Orders'}</th>
+                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'کل خریداری' : 'Total Spent'}</th>
+                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'کارروائی' : 'Actions'}</th>
               </tr>
             </thead>
             <tbody className="divide-y">

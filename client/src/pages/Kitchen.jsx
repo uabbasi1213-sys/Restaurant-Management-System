@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import { ChefHat, Clock, CheckCircle2, AlertCircle, RefreshCw, Flame } from 'lucide-react';
 
@@ -28,6 +29,7 @@ export default function Kitchen() {
   const [loading, setLoading] = useState(false);
   const intervalRef = useRef(null);
   const { profile } = useAuth();
+  const { isUrdu, t } = useLanguage();
 
   useEffect(() => {
     if (profile?.id) {
@@ -69,31 +71,31 @@ export default function Kitchen() {
   };
 
   return (
-    <div>
+    <div className={isUrdu ? 'font-urdu' : ''}>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-            <ChefHat size={28} /> Kitchen Display
+            <ChefHat size={28} /> {isUrdu ? 'کچن ڈسپلے (KDS)' : 'Kitchen Display'}
           </h1>
           <p className="text-gray-500 text-sm mt-1">
-            {orders.length} active orders • Auto-refreshes every 10s
+            {orders.length} {isUrdu ? 'فعال آرڈرز • ہر 10 سیکنڈ بعد خودکار ریفریش' : 'active orders • Auto-refreshes every 10s'}
           </p>
         </div>
         <div className="flex items-center gap-4">
           {/* Stats Pills */}
           <div className="flex gap-2">
             <div className="bg-yellow-100 text-yellow-700 px-3 py-1.5 rounded-lg text-sm font-semibold">
-              {stats.pending || 0} Pending
+              {stats.pending || 0} {isUrdu ? 'زیر التواء' : 'Pending'}
             </div>
             <div className="bg-blue-100 text-blue-700 px-3 py-1.5 rounded-lg text-sm font-semibold">
-              {stats.preparing || 0} Cooking
+              {stats.preparing || 0} {isUrdu ? 'پک رہا ہے' : 'Cooking'}
             </div>
             <div className="bg-green-100 text-green-700 px-3 py-1.5 rounded-lg text-sm font-semibold">
-              {stats.ready || 0} Ready
+              {stats.ready || 0} {isUrdu ? 'تیار' : 'Ready'}
             </div>
             <div className="bg-gray-100 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-semibold">
-              {stats.completed_today || 0} Done Today
+              {stats.completed_today || 0} {isUrdu ? 'آج مکمل' : 'Done Today'}
             </div>
           </div>
           <button

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import {
   ClipboardList, Eye, X, Printer, Pencil,
@@ -48,6 +49,7 @@ export default function Orders() {
   const [menuLoaded, setMenuLoaded]           = useState(false);
 
   const { profile } = useAuth();
+  const { isUrdu, t } = useLanguage();
 
   useEffect(() => {
     if (profile?.id) loadOrders();
@@ -204,37 +206,53 @@ export default function Orders() {
   });
 
   return (
-    <div>
+    <div className={isUrdu ? 'font-urdu' : ''}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Orders</h1>
-          <p className="text-gray-500 text-sm">{orders.length} orders</p>
+          <h1 className="text-2xl font-bold text-gray-800">{isUrdu ? 'آرڈرز کی فہرست' : 'Orders'}</h1>
+          <p className="text-gray-500 text-sm">
+            {orders.length} {isUrdu ? 'کل آرڈرز' : 'orders'}
+          </p>
         </div>
       </div>
 
       {/* Filters */}
       <div className="bg-white rounded-xl shadow-sm p-4 mb-6 flex flex-wrap gap-3">
         <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
-          {['', 'pending', 'preparing', 'ready', 'completed', 'cancelled'].map(s => (
-            <button
-              key={s}
-              onClick={() => setFilterStatus(s)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition capitalize ${
-                filterStatus === s ? 'bg-orange-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-200'
-              }`}
-            >{s || 'All'}</button>
-          ))}
+          {['', 'pending', 'preparing', 'ready', 'completed', 'cancelled'].map(s => {
+            const label = !s ? (isUrdu ? 'تمام' : 'All')
+              : s === 'pending' ? (isUrdu ? 'زیر التواء' : 'Pending')
+              : s === 'preparing' ? (isUrdu ? 'تیار ہو رہا ہے' : 'Preparing')
+              : s === 'ready' ? (isUrdu ? 'تیار ہے' : 'Ready')
+              : s === 'completed' ? (isUrdu ? 'مکمل' : 'Completed')
+              : (isUrdu ? 'منسوخ' : 'Cancelled');
+            return (
+              <button
+                key={s}
+                onClick={() => setFilterStatus(s)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition capitalize ${
+                  filterStatus === s ? 'bg-orange-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-200'
+                }`}
+              >{label}</button>
+            );
+          })}
         </div>
         <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
-          {['', 'dine-in', 'takeaway', 'delivery'].map(t => (
-            <button
-              key={t}
-              onClick={() => setFilterType(t)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium transition capitalize ${
-                filterType === t ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-200'
-              }`}
-            >{t || 'All Types'}</button>
-          ))}
+          {['', 'dine-in', 'takeaway', 'delivery'].map(t => {
+            const label = !t ? (isUrdu ? 'تمام اقسام' : 'All Types')
+              : t === 'dine-in' ? (isUrdu ? 'ڈائن ان' : 'Dine-In')
+              : t === 'takeaway' ? (isUrdu ? 'پارسل' : 'Takeaway')
+              : (isUrdu ? 'ڈلیوری' : 'Delivery');
+            return (
+              <button
+                key={t}
+                onClick={() => setFilterType(t)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition capitalize ${
+                  filterType === t ? 'bg-blue-600 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-200'
+                }`}
+              >{label}</button>
+            );
+          })}
         </div>
       </div>
 
@@ -244,14 +262,14 @@ export default function Orders() {
           <table className="w-full">
             <thead className="bg-gray-50 border-b">
               <tr>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Order #</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Type</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Table</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Payment</th>
-                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Total</th>
-                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Time</th>
-                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'آرڈر نمبر' : 'Order #'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'قسم' : 'Type'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'ٹیبل' : 'Table'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'حالت' : 'Status'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'ادائیگی' : 'Payment'}</th>
+                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'کل رقم' : 'Total'}</th>
+                <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'وقت' : 'Time'}</th>
+                <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'کارروائی' : 'Actions'}</th>
               </tr>
             </thead>
             <tbody className="divide-y">

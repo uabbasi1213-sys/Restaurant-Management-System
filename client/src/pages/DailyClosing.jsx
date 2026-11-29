@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import api from '../utils/api';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import toast from 'react-hot-toast';
 import { Lock, Unlock, CalendarCheck, TrendingUp, TrendingDown, Wallet, ShoppingCart, CreditCard, Receipt, AlertTriangle } from 'lucide-react';
 
 export default function DailyClosing() {
   const { profile } = useAuth();
+  const { isUrdu, t } = useLanguage();
   const [today, setToday] = useState(null);
   const [history, setHistory] = useState([]);
   const [tab, setTab] = useState('today');
@@ -47,18 +49,18 @@ export default function DailyClosing() {
   if (!today) return <div className="text-center py-12 text-gray-400">Loading...</div>;
 
   return (
-    <div>
+    <div className={isUrdu ? 'font-urdu' : ''}>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Daily Closing</h1>
+          <h1 className="text-2xl font-bold text-gray-800">{isUrdu ? 'روزانہ کلوزنگ (حساب کتاب)' : 'Daily Closing'}</h1>
           <p className="text-gray-500 text-sm">{today.date}</p>
         </div>
         <div className="flex gap-2 bg-gray-100 rounded-lg p-1">
           <button onClick={() => setTab('today')} className={`px-4 py-2 rounded-lg text-sm font-medium transition ${tab === 'today' ? 'bg-white shadow-sm text-orange-600' : 'text-gray-600'}`}>
-            Today
+            {isUrdu ? 'آج' : 'Today'}
           </button>
           <button onClick={() => setTab('history')} className={`px-4 py-2 rounded-lg text-sm font-medium transition ${tab === 'history' ? 'bg-white shadow-sm text-orange-600' : 'text-gray-600'}`}>
-            History
+            {isUrdu ? 'پچھلا ریکارڈ' : 'History'}
           </button>
         </div>
       </div>
@@ -69,39 +71,55 @@ export default function DailyClosing() {
           {today.is_closed && (
             <div className="bg-green-50 border border-green-200 rounded-xl p-4 mb-6 flex items-center gap-3">
               <Lock size={20} className="text-green-600" />
-              <p className="text-green-700 font-medium">Today is closed. All financials are locked.</p>
+              <p className="text-green-700 font-medium">
+                {isUrdu ? 'آج کا دن بند (کلوز) ہو چکا ہے۔ تمام مالی حسابات محفوظ ہو گئے ہیں۔' : 'Today is closed. All financials are locked.'}
+              </p>
             </div>
           )}
 
           {today.orders?.active > 0 && !today.is_closed && (
             <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mb-6 flex items-center gap-3">
               <AlertTriangle size={20} className="text-yellow-600" />
-              <p className="text-yellow-700 font-medium">{today.orders.active} active orders still in progress. Complete or cancel them before closing.</p>
+              <p className="text-yellow-700 font-medium">
+                {isUrdu
+                  ? `${today.orders.active} آرڈرز ابھی بھی چل رہے ہیں۔ کلوز کرنے سے پہلے انہیں مکمل یا کینسل کریں۔`
+                  : `${today.orders.active} active orders still in progress. Complete or cancel them before closing.`}
+              </p>
             </div>
           )}
 
           {/* Summary Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div className="bg-white rounded-xl shadow-sm p-5">
-              <div className="flex items-center gap-2 text-gray-500 mb-2"><Wallet size={16} /> Opening Balance</div>
+              <div className="flex items-center gap-2 text-gray-500 mb-2">
+                <Wallet size={16} /> {isUrdu ? 'شروع کا کیش' : 'Opening Balance'}
+              </div>
               <p className="text-2xl font-bold text-gray-800">Rs. {today.opening_balance?.toFixed(2)}</p>
             </div>
             <div className="bg-white rounded-xl shadow-sm p-5">
-              <div className="flex items-center gap-2 text-green-600 mb-2"><TrendingUp size={16} /> Total Income</div>
+              <div className="flex items-center gap-2 text-green-600 mb-2">
+                <TrendingUp size={16} /> {isUrdu ? 'کل آمدنی' : 'Total Income'}
+              </div>
               <p className="text-2xl font-bold text-green-600">Rs. {today.total_income?.toFixed(2)}</p>
-              <p className="text-xs text-gray-400 mt-1">Orders: Rs.{today.income_orders?.toFixed(2)} | Other: Rs.{today.income_manual?.toFixed(2)}</p>
+              <p className="text-xs text-gray-400 mt-1">
+                {isUrdu ? 'فروخت' : 'Orders'}: Rs.{today.income_orders?.toFixed(2)} | {isUrdu ? 'دیگر' : 'Other'}: Rs.{today.income_manual?.toFixed(2)}
+              </p>
             </div>
             <div className="bg-white rounded-xl shadow-sm p-5">
-              <div className="flex items-center gap-2 text-red-600 mb-2"><TrendingDown size={16} /> Total Expenses</div>
+              <div className="flex items-center gap-2 text-red-600 mb-2">
+                <TrendingDown size={16} /> {isUrdu ? 'کل اخراجات' : 'Total Expenses'}
+              </div>
               <p className="text-2xl font-bold text-red-600">Rs. {today.total_expense?.toFixed(2)}</p>
             </div>
             <div className="bg-white rounded-xl shadow-sm p-5">
-              <div className="flex items-center gap-2 text-gray-500 mb-2"><CalendarCheck size={16} /> Closing Balance</div>
+              <div className="flex items-center gap-2 text-gray-500 mb-2">
+                <CalendarCheck size={16} /> {isUrdu ? 'آخری کیش بیلنس' : 'Closing Balance'}
+              </div>
               <p className={`text-2xl font-bold ${today.closing_balance >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                 Rs. {today.closing_balance?.toFixed(2)}
               </p>
               <p className={`text-xs mt-1 ${today.net_profit >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                Net: {today.net_profit >= 0 ? '+' : ''}Rs.{today.net_profit?.toFixed(2)}
+                {isUrdu ? 'خالص بچت' : 'Net'}: {today.net_profit >= 0 ? '+' : ''}Rs.{today.net_profit?.toFixed(2)}
               </p>
             </div>
           </div>
@@ -168,7 +186,7 @@ export default function DailyClosing() {
               onClick={closeDay}
               className="w-full bg-orange-600 hover:bg-orange-700 text-white py-4 rounded-xl font-bold text-lg transition flex items-center justify-center gap-2 active:scale-[0.98]"
             >
-              <Lock size={22} /> Close Today ({today.date})
+              <Lock size={22} /> {isUrdu ? `آج کا حساب مکمل اور بند کریں (${today.date})` : `Close Today (${today.date})`}
             </button>
           )}
         </>
@@ -179,14 +197,14 @@ export default function DailyClosing() {
             <table className="w-full">
               <thead className="bg-gray-50 border-b">
                 <tr>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Date</th>
-                  <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Opening</th>
-                  <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Income</th>
-                  <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Expenses</th>
-                  <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Closing</th>
-                  <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Net</th>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Closed By</th>
-                  <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'تاریخ' : 'Date'}</th>
+                  <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'ابتدائی رقم' : 'Opening'}</th>
+                  <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'کل آمدنی' : 'Income'}</th>
+                  <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'کل اخراجات' : 'Expenses'}</th>
+                  <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'کلوزنگ رقم' : 'Closing'}</th>
+                  <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'خالص بچت' : 'Net'}</th>
+                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'بند کنندہ' : 'Closed By'}</th>
+                  <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">{isUrdu ? 'کارروائی' : 'Actions'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y">

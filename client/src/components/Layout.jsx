@@ -2,22 +2,24 @@ import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { useAuth } from '../context/AuthContext';
-import { Menu, LogOut } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
+import { Menu, LogOut, Globe } from 'lucide-react';
 
 export default function Layout() {
   const { tenant, profile, logout } = useAuth();
+  const { language, setLanguage, isUrdu, t } = useLanguage();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
 
   const handleLogout = () => {
     setShowUserMenu(false);
-    if (window.confirm('Kya aap logout karna chahte hain?')) {
+    if (window.confirm(t('logout_confirm'))) {
       logout();
     }
   };
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className={`flex h-screen overflow-hidden ${isUrdu ? 'font-urdu' : ''}`}>
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
       <div className="flex-1 flex flex-col overflow-hidden">
@@ -32,11 +34,39 @@ export default function Layout() {
           </button>
 
           <h2 className="text-base md:text-lg font-semibold text-gray-700 truncate flex-1">
-            {tenant?.name || 'Restaurant Management System'}
+            {tenant?.name || t('app_name')}
           </h2>
 
+          {/* Language Switcher Button in Header */}
+          <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-lg border border-gray-200 mr-2 md:mr-3">
+            <button
+              type="button"
+              onClick={() => setLanguage('en')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
+                !isUrdu
+                  ? 'bg-white text-orange-600 shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+              title="Switch to English"
+            >
+              <span>English</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage('ur')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
+                isUrdu
+                  ? 'bg-orange-600 text-white shadow-sm'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+              title="اردو میں تبدیل کریں"
+            >
+              <span>اردو</span>
+            </button>
+          </div>
+
           {/* User Avatar + Logout (top right) */}
-          <div className="relative ml-3">
+          <div className="relative">
             <button
               onClick={() => setShowUserMenu(!showUserMenu)}
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg hover:bg-gray-100 transition-colors"
@@ -49,7 +79,7 @@ export default function Layout() {
                   {profile?.full_name || profile?.email || 'Admin'}
                 </p>
                 <p className="text-xs text-gray-500 capitalize">
-                  {profile?.role || 'Admin'}
+                  {profile?.role ? t(profile.role) : (isUrdu ? 'ایڈمن' : 'Admin')}
                 </p>
               </div>
             </button>
@@ -62,24 +92,56 @@ export default function Layout() {
                   className="fixed inset-0 z-10"
                   onClick={() => setShowUserMenu(false)}
                 />
-                <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-xl shadow-lg border border-gray-100 z-20 overflow-hidden">
+                <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-100 z-20 overflow-hidden">
                   {/* User Info */}
                   <div className="px-4 py-3 border-b bg-gray-50">
                     <p className="text-sm font-bold text-gray-800 truncate">
                       {profile?.full_name || profile?.email || 'Admin'}
                     </p>
-                    <p className="text-xs text-gray-500 capitalize">{profile?.role || 'Admin'}</p>
+                    <p className="text-xs text-gray-500 capitalize">{profile?.role ? t(profile.role) : 'Admin'}</p>
                     {tenant?.name && (
                       <p className="text-xs text-orange-600 font-medium mt-0.5">{tenant.name}</p>
                     )}
                   </div>
+
+                  {/* Language selection in dropdown */}
+                  <div className="px-4 py-2 border-b">
+                    <p className="text-xs text-gray-400 font-medium mb-1.5">{t('language')}</p>
+                    <div className="grid grid-cols-2 gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLanguage('en');
+                          setShowUserMenu(false);
+                        }}
+                        className={`text-xs py-1.5 px-2 rounded-md font-medium text-center ${
+                          !isUrdu ? 'bg-orange-50 text-orange-700 font-bold border border-orange-200' : 'text-gray-600 hover:bg-gray-100'
+                        }`}
+                      >
+                        English
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLanguage('ur');
+                          setShowUserMenu(false);
+                        }}
+                        className={`text-xs py-1.5 px-2 rounded-md font-medium text-center ${
+                          isUrdu ? 'bg-orange-50 text-orange-700 font-bold border border-orange-200' : 'text-gray-600 hover:bg-gray-100'
+                        }`}
+                      >
+                        اردو
+                      </button>
+                    </div>
+                  </div>
+
                   {/* Logout Button */}
                   <button
                     onClick={handleLogout}
                     className="w-full flex items-center gap-3 px-4 py-3 text-sm text-red-600 hover:bg-red-50 transition-colors"
                   >
                     <LogOut size={16} />
-                    Logout
+                    {t('logout')}
                   </button>
                 </div>
               </>
